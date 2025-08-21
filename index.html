@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Typing Game — Floating Words & Clouds</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --ui-bg: rgba(255,255,255,0.92);
+      --shadow: 0 8px 24px rgba(0,0,0,0.18);
+    }
+
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #1f2937;
+      background: linear-gradient(180deg, #8fd3ff 0%, #bfeaff 50%, #e9f7ff 100%);
+      overflow: hidden;
+      user-select: none;
+      transition: background 1s ease;
+    }
+
+    #clouds, #words { position: absolute; inset: 0; overflow: hidden; }
+    #clouds { z-index: 1; }
+    #words  { z-index: 2; }
+     @media (max-width: 600px) {
+    #title {
+      font-size: 14px;
+      padding: 6px 10px;
+    }
+    #msg {
+      font-size: 14px;
+      padding: 8px 12px;
+    }
+    #ui {
+      flex-direction: column;
+      bottom: 10px;
+      gap: 8px;
+      padding: 10px;
+    }
+    input[type="text"] {
+      width: 80vw;
+      font-size: 16px;
+    }
+    .btn {
+      width: 100%;
+      font-size: 14px;
+      padding: 8px 10px;
+    }
+    .stat {
+      min-width: auto;
+      font-size: 14px;
+      padding: 4px 8px;
+    }
+  }
+
+  /* Tablets */
+  @media (min-width: 601px) and (max-width: 1024px) {
+    #ui {
+      gap: 10px;
+      padding: 12px;
+    }
+    input[type="text"] {
+      width: 65vw;
+    }
+    .btn {
+      font-size: 15px;
+      padding: 8px 12px;
+    }
+  }
+
+  /* Large desktops */
+  @media (min-width: 1200px) {
+    #ui {
+      max-width: 900px;
+    }
+    input[type="text"] {
+      font-size: 20px;
+    }
+    .btn {
+      font-size: 16px;
+    }
+  }
+
+    #ui {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: var(--ui-bg);
+      padding: 14px 16px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 3;
+      backdrop-filter: blur(4px);
+    }
+    #title {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ui-bg);
+      padding: 8px 14px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      z-index: 3;
+      font-weight: 700;
+    }
+
+    #msg {
+      position: absolute;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ui-bg);
+      padding: 10px 18px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      font-size: 18px;
+      font-weight: bold;
+      display: none;
+      z-index: 4;
+    }
+
+    input[type="text"] {
+      font-size: 18px;
+      padding: 10px 12px;
+      width: min(60vw, 360px);
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(96,165,250,0.35);
+    }
+    .btn {
+      border: 0;
+      background: #2563eb;
+      color: white;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .btn.secondary { background: #10b981; }
+    .stat { font-size: 16px; padding: 6px 10px; background: rgba(0,0,0,0.05); border-radius: 8px; min-width: 90px; text-align: center; }
+
+    .cloud {
+      position: absolute;
+      background: white;
+      opacity: 0.9;
+      border-radius: 100px;
+      filter: blur(0.2px);
+      box-shadow:
+        20px 8px 0 8px rgba(255,255,255,0.95),
+        -22px 10px 0 6px rgba(255,255,255,0.9),
+        0 16px 0 10px rgba(255,255,255,0.92);
+      animation-name: cloudDrift;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      will-change: transform;
+    }
+    @keyframes cloudDrift {
+      from { transform: translateX(-120vw); }
+      to   { transform: translateX(120vw); }
+    }
+
+    .word {
+      position: absolute;
+      font-weight: 800;
+      font-size: clamp(18px, 2.2vmin, 26px);
+      color: #111827;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      white-space: nowrap;
+      animation-name: fall;
+      animation-timing-function: linear;
+      will-change: transform;
+      pointer-events: none;
+    }
+    .word.matching { color: #059669; text-shadow: 0 0 12px rgba(16,185,129,0.6); }
+
+    @keyframes fall {
+      from { transform: translateY(-12vh); }
+      to   { transform: translateY(110vh); }
+    }
+
+    #banner {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      background: rgba(0,0,0,0.35);
+    }
+    #bannerContent {
+      background: white;
+      padding: 20px 26px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      max-width: 90vw;
+    }
+  </style>
+</head>
+<body>
+  <div id="title">⚡ Typing Game — Floating Words & Clouds</div>
+
+  <div id="msg"></div>
+
+  <div id="clouds"></div>
+  <div id="words"></div>
+
+  <div id="ui">
+    <input id="input" type="text" placeholder="Type the word here" autocomplete="off" />
+    <div id="score" class="stat">Score: 0</div>
+    <div id="time" class="stat">Time: 60</div>
+    <button id="restart" class="btn">Restart</button>
+    <button id="hard" class="btn secondary">Hard: Off</button>
+  </div>
+
+  <div id="banner">
+    <div id="bannerContent">
+      <h2>⏰ Time’s up!</h2>
+      <p id="final">Score: 0</p>
+      <button class="btn" onclick="startGame(true)">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const WORDS = ["runway","radar","tower","pilot","aerodrome","clearance","glideslope","approach","departure","holding"];
+
+    const cloudsEl = document.getElementById('clouds');
+    const wordsEl  = document.getElementById('words');
+    const inputEl  = document.getElementById('input');
+    const scoreEl  = document.getElementById('score');
+    const timeEl   = document.getElementById('time');
+    const restartEl= document.getElementById('restart');
+    const hardEl   = document.getElementById('hard');
+    const banner   = document.getElementById('banner');
+    const finalEl  = document.getElementById('final');
+    const msgEl    = document.getElementById('msg');
+
+    let score = 0;
+    let time = 60;
+    let spawnTimer = null;
+    let tickTimer = null;
+    let hardMode = false;
+
+    function level() { return 1 + Math.floor(score / 5); }
+    function fallDuration() {
+      const base = hardMode ? 6.5 : 9.0;
+      const step = 0.6;
+      return Math.max(2.5, base - step * (level()-1));
+    }
+    function spawnRate() {
+      const base = hardMode ? 800 : 1700;
+      const step = 100;
+      return Math.max(600, base - step * (level()-1));
+    }
+
+    function showMessage(text, color="black") {
+      msgEl.textContent = text;
+      msgEl.style.color = color;
+      msgEl.style.display = "block";
+      clearTimeout(msgEl._hideTimer);
+      msgEl._hideTimer = setTimeout(() => { msgEl.style.display = "none"; }, 2500);
+    }
+
+    function spawnCloud() {
+      const c = document.createElement('div');
+      c.className = 'cloud';
+      const width = 140 + Math.random()*220;
+      c.style.width  = width + 'px';
+      c.style.height = width * 0.6 + 'px';
+      c.style.top    = (Math.random()*55) + 'vh';
+      c.style.left   = (-30 - Math.random()*40) + 'vw';
+      c.style.animationDuration = (22 + Math.random()*20) + 's';
+      cloudsEl.appendChild(c);
+      setTimeout(() => c.remove(), 50000);
+    }
+    function setupClouds() {
+      for (let i = 0; i < 10; i++) spawnCloud();
+      setInterval(spawnCloud, 3500);
+    }
+
+    function spawnWord() {
+      const w = document.createElement('div');
+      w.className = 'word';
+      w.textContent = WORDS[Math.floor(Math.random()*WORDS.length)];
+      w.style.left = (6 + Math.random()*88) + 'vw';
+      w.style.animationDuration = fallDuration() + 's';
+      wordsEl.appendChild(w);
+      w.addEventListener('animationend', () => {
+        if (!document.body.contains(w)) return;
+        w.remove();
+        time -= 3;  
+        renderTime();
+        if (time <= 0) endGame();
+      });
+    }
+
+    function startGame(reset = false) {
+      banner.style.display = 'none';
+      msgEl.style.display = 'none';
+      inputEl.disabled = false;
+      inputEl.value = '';
+      inputEl.focus();
+      if (reset) document.querySelectorAll('.word').forEach(n => n.remove());
+      score = 0; time = 60;
+      renderScore(); renderTime();
+      if (spawnTimer) clearInterval(spawnTimer);
+      if (tickTimer) clearInterval(tickTimer);
+      spawnTimer = setInterval(spawnWord, spawnRate());
+      tickTimer = setInterval(() => { time--; renderTime(); if (time <= 0) endGame(); }, 1000);
+    }
+
+    function endGame() {
+      clearInterval(spawnTimer); clearInterval(tickTimer);
+      inputEl.disabled = true;
+      document.querySelectorAll('.word').forEach(n => n.remove());
+      finalEl.textContent = `Score: ${score}`;
+      banner.style.display = 'flex';
+    }
+
+    function renderScore() { scoreEl.textContent = 'Score: ' + score; }
+    function renderTime()  { timeEl.textContent  = 'Time: '  + Math.max(0, time); }
+
+    function checkMatch() {
+      const typed = inputEl.value.trim();
+      if (!typed) { document.querySelectorAll('.word.matching').forEach(w => w.classList.remove('matching')); return; }
+      const words = Array.from(document.querySelectorAll('.word'));
+      let matched = false;
+      words.forEach(w => {
+        const text = w.textContent;
+        if (text.startsWith(typed)) w.classList.add('matching'); else w.classList.remove('matching');
+        if (text === typed) { matched = true; w.remove(); }
+      });
+      if (matched) {
+        score++; time += 2;
+        renderScore(); renderTime();
+        inputEl.value = '';
+        if (score % 5 === 0) {
+          document.body.style.background = score % 10 === 0 ? "linear-gradient(180deg,#ffecd2,#fcb69f)" : "linear-gradient(180deg,#d4fc79,#96e6a1)";
+          showMessage("🎉 Level Up! 🎉", "green");
+        }
+      }
+    }
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === "Enter") {
+        const typed = inputEl.value.trim();
+        if (typed && !Array.from(document.querySelectorAll('.word')).some(w => w.textContent === typed)) {
+          showMessage("😢 Wrong input!", "red");
+          inputEl.value = '';
+        }
+      }
+    });
+
+    inputEl.addEventListener('input', checkMatch);
+    restartEl.addEventListener('click', () => startGame(true));
+    hardEl.addEventListener('click', () => {
+      hardMode = !hardMode;
+      hardEl.textContent = 'Hard: ' + (hardMode ? 'On' : 'Off');
+      if (spawnTimer) { clearInterval(spawnTimer); spawnTimer = setInterval(spawnWord, spawnRate()); }
+      inputEl.focus();
+    });
+    window.addEventListener('click', () => inputEl.focus());
+
+    setupClouds();
+    startGame(true);
+    function createWord() {
+  const word = document.createElement("div");
+  word.classList.add("word");
+  word.innerText = words[Math.floor(Math.random() * words.length)];
+  document.body.appendChild(word);
+
+  // Get word width in pixels, convert to vw
+  const wordWidth = word.offsetWidth / window.innerWidth * 100;
+
+  // Random left position so word always fits fully
+  const maxLeft = 100 - wordWidth - 5; // 5vw padding from right edge
+  const leftPos = Math.random() * maxLeft;
+  word.style.left = leftPos + "vw";
+  word.style.top = "-10vh";
+
+  let pos = -10;
+  let speed = 0.3 + score * 0.05; // difficulty scaling
+  const move = setInterval(() => {
+    if (time <= 0) { clearInterval(move); word.remove(); return; }
+    pos += speed;
+    word.style.top = pos + "vh";
+    if (pos > 120) { clearInterval(move); word.remove(); }
+  }, 50);
+
+  word.dataset.move = move;
+}
+  </script>
+</body>
+</html>
+    
